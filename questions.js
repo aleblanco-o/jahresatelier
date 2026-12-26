@@ -7,7 +7,7 @@
     "Einen Monat lang täglich etwas Kreatives veröffentlichen",
     "Ohne festes Tagesziel mit dem Rad losfahren",
     "Eine Woche in einer alternativen Gemeinschaft leben",
-    "Einen Tag lang alle Entscheidungen dem Gegenüber überlassen",
+    "Einen Tag lang die andere Person planen lassen, mit gemeinsam vereinbarten Grenzen",
     "Einen Pop-up-Kaffeestand organisieren",
     "Einen Monat lang den Tagesrhythmus ändern"
   ];
@@ -22,7 +22,7 @@
     ["Was würdest du ausprobieren?", "Wähle für jedes Experiment, worauf du Lust hast."],
     ["Mit wem möchtest du euer Projekt teilen?", "Du kannst mehrere Möglichkeiten kombinieren. „Nur wir zwei“ schließt die anderen aus."],
     ["Welches Monatsbudget passt für dich?", "Rechne für euch beide zusammen, zusätzlich zu euren normalen Ausgaben."],
-    ["Was wolltet ihr schon immer zusammen machen?", "Denk an eine Idee, über die ihr oft sprecht und für die ihr bisher nie losgelegt habt."]
+    ["Was wolltet ihr schon immer zusammen machen?", "Welche kleine Version davon könntet ihr an einem freien Nachmittag ausprobieren?"]
   ];
   const details = [
     "Unsere Erlebnisse bleiben privat.",
@@ -241,7 +241,7 @@
         el.setAttribute("aria-pressed", chosen);
       });
       const buttonText = step < 4 ? (flags[step] ? "Weiter" : "Später beantworten")
-        : n < 5 ? "Offene Fragen" : missingOther >= 0 ? "Weiter mit " + label(other) : "Zum Vergleich";
+        : n < 5 ? "Offene Fragen" : missingOther >= 0 && !Pair.enabled ? "Weiter mit " + label(other) : "Zum Vergleich";
       alt.style.display = step === 4 && buttonText !== "Zum Vergleich" ? "inline-flex" : "none";
       alt.textContent = "Zum Vergleich";
       next.innerHTML = buttonText + icon("next");
@@ -276,7 +276,7 @@
         if (step < 4) return move(step+1);
         const firstMissing = completed(current).indexOf(false);
         if (firstMissing >= 0) return move(firstMissing);
-        if (missingOther < 0) return app.go("results");
+        if (missingOther < 0 || Pair.enabled) return app.go("results");
         app.data.person = other;
         window.questionStep = missingOther;
         app.save();

@@ -19,7 +19,7 @@ function prepare(d){
  }
  return list
 }
-function showShelf(which){position=0;shelf=which;term='';series=-1;go('home')}
+function showShelf(which){markedOnly=false;position=0;shelf=which;term='';series=-1;go('home')}
 function state(id){return data.diary[id]||{}}
 function row(id){return data.diary[id]??={}}
 // Optical centers on each 500-unit print sheet.
@@ -45,62 +45,65 @@ function cards(){
  const grid=stage.querySelector('#grid')
  stage.querySelector('#group').value=series
  stage.querySelector('#long').setAttribute('aria-pressed',String(series===4))
- filtered=items.filter(a=>(shelf==='all'||state(a.id)[shelf])&&(series===-1||series===a.series)&&[a.title,a.caption,a.how].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
+ filtered=items.filter(a=>(!markedOnly||state(a.id).picked)&&(shelf==='all'||state(a.id)[shelf])&&(series===-1||series===a.series)&&[a.title,a.caption,a.how].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
  const order=[7,8,9,30,44,5,0,18]
  const weight=a=>shelf==='done'?-(state(a.id).done||0):series!==-1?0:order.includes(a.id)?order.indexOf(a.id):state(a.id).picked?8:9
  filtered.sort((a,b)=>weight(a)-weight(b))
  drawWheel()
  grid.innerHTML=(series===4?`<p class="explain">30 Tage, eine Sache. Wählt eine Praxis und markiert eure Tage einzeln. Ihr könnt jederzeit anfangen.</p>`:'')+filtered.map(a=>{
  const r=state(a.id)
- return `<article class="tile"><button class="openCard" onclick="detail(${a.id})">${art(a.pic)}<div class="tiletxt"><b>${esc(a.title)}</b><span>${esc(a.caption)}</span>${a.series===4?`<small>${label(people[0])} ${r.P1Days?.length||0}/30　${label(people[1])} ${r.P2Days?.length||0}/30</small>`:''}</div></button><button class="pin" aria-pressed="${!!r.picked}" aria-label="${esc(a.title)} auswählen" onclick="toggle(${a.id});cards()">${icon('pin',19)}</button>${r.done?`<span class="complete">${icon('check',14)} Erlebt</span>`:''}</article>`
- }).join('')+(!filtered.length?`<div class="empty"><p>${shelf==='done'&&series<0&&!term?'Markiert eine Idee nach eurem Erlebnis als „Erlebt“. Hier wächst euer Rückblick.':'Hier sind noch keine passenden Ideen.'}</p><button class="plain" onclick="showShelf('all')">Zur Galerie →</button></div>`:'')
+ return `<article class="tile"><button class="openCard" onclick="detail(${a.id})">${art(a.pic)}<div class="tiletxt"><b>${esc(a.title)}</b><span>${esc(a.caption)}</span>${a.series===4?`<small>${label(people[0])} ${r.P1Days?.length||0}/30　${label(people[1])} ${r.P2Days?.length||0}/30</small>`:''}</div></button><button class="pin" aria-pressed="${!!r.picked}" aria-label="${esc(a.title)} merken" onclick="toggle(${a.id});cards()">${icon('pin',19)}</button>${r.done?`<span class="complete">${icon('check',14)} Erlebt</span>`:''}</article>`
+ }).join('')+(!filtered.length?`<div class="empty"><p>${shelf==='done'&&series<0&&!term?'Markiert eine Idee nach eurem Erlebnis als „Erlebt“. Hier wächst euer Rückblick.':'Hier sind noch keine passenden Ideen.'}</p><button class="plain" onclick="showShelf('all')">Alle Ideen zeigen</button></div>`:'')
 }
-function toggle(id){const r=row(id);r.picked=!r.picked;save()}
+function toggle(id){const r=row(id);r.picked=!r.picked;save();if(!markedOnly&&shelf==='all'&&series===-1){const before=[...filtered].sort((a,b)=>a.id-b.id);const order=[7,8,9,30,44,5,0,18];const w=a=>order.includes(a.id)?order.indexOf(a.id):state(a.id).picked?8:9;position=Math.max(0,before.sort((a,b)=>w(a)-w(b)).findIndex(a=>a.id===id))}}
 function detail(id){
+ guideAdvance(2);scene.dataset.idea=id
  const a=items.find(a=>a.id===id),r=row(id)
  scene.innerHTML=`<div class="stickyClose"><button class="closeX" aria-label="Schließen" onclick="scene.close()">${icon('close')}</button></div><div class="sceneArt">${art(a.pic)}</div>
  <div class="inner"><div class="eyebrow">${groups[a.series]} · ${String(id<36?id%12+1:id<44?id-35:id-43).padStart(2,'0')}</div>
- <h2>${esc(a.title)}</h2><p>${esc(a.how)}</p>
- ${id===30?`<label class="hue"><input type="color" value="${esc(r.hue||'#c04536')}" oninput="row(30).hue=this.value;save()"> Eure Farbe wählen</label>`:''}
- <div class="actions"><button id="choose"></button><button id="finish"></button><button class="feedbackJump" onclick="scene.querySelector('[data-field=P1]').focus()">Feedback ↓</button></div>
- ${a.series===4?'<section id="tracker"></section>':''}
- <aside class="tip"><strong>${icon('camera')} Für eure Doku</strong><p>${esc(a.note)}</p></aside>
+ <h2 id="storyTitle">${esc(a.title)}</h2>
+ <div class="segments"><button data-part="try">Ausprobieren</button><button data-part="keep">Festhalten</button><button data-part="look">Rückblick</button></div><section data-body="try"><p>${esc(a.how)}</p>
+ ${id===30?`<label class="hue"><input type="color" value="${esc(r.hue||'#c04536')}" oninput="row(30).hue=this.value;save()"> Eure Farbe wählen</label><p class="sample" id="sample"></p>`:''}
+ <div class="actions"><button id="choose"></button><button id="finish"></button></div>
+ ${a.series===4?'<p>Sammelt 30 Tage in eurem Tempo. Pausen sind okay. Tippt auf eine Zahl, um sie zu markieren oder die Markierung zu entfernen.</p><section id="tracker"></section>':''}
+ ${planCard(a,r)}</section><section data-body="keep"><aside class="tip"><strong>${icon('camera')} Für eure Doku</strong><p>${esc(a.note)}</p></aside>
  <h3>Erinnerungen</h3>
  <div class="photos"></div><div class="upload"><label class="plain">${icon('camera',18)} Fotos hinzufügen<input type="file" accept="image/*" multiple hidden></label><button class="plain" id="collage">Collage speichern ↓</button></div>
  <small id="note">Bis zu 9 Fotos. In der Projektion sind Fotos und Bildunterschrift sichtbar.</small>
- <label>Bildunterschrift für die Projektion<input class="journal" data-field="line" maxlength="160" placeholder="Eine Zeile für euren Film …"></label>
- <h3>Wie war’s?</h3><p>${esc(a.ask)}</p>
+ <label>Bildunterschrift für die Projektion<input class="journal" data-field="line" maxlength="160" placeholder="Was geschah kurz vor oder nach diesem Bild?"></label>
+ </section><section data-body="look"><h3>Wie war’s?</h3><p>${esc(a.ask)}</p>
  ${r.legacy?`<p>Aus dem Jahresplan · ${esc(r.legacy)}</p>`:''}
  ${people.map(p=>`<label>${label(p)}<textarea class="journal" data-field="${p}" rows="3" placeholder="Das nehme ich mit …"></textarea></label>`).join('')}
- <small id="stored">Eure Notizen bleiben außerhalb der Projektion.</small></div>`
- function buttons(){
+ <small id="stored">Ihr beide könnt die Notizen lesen. In der Projektion bleiben sie verborgen.</small><button class="plain reflect" onclick="newPrompt()">Andere Frage ziehen</button></section></div>`
+ setupParts(a,r);scene.setAttribute("aria-labelledby","storyTitle");function buttons(){
  const pick=scene.querySelector('#choose'),done=scene.querySelector('#finish')
- pick.innerHTML=icon('pin',17)+(r.picked?'Ausgewählt':'Auswählen')
+ pick.innerHTML=icon('pin',17)+(r.picked?'Gemerkt':'Merken')
  done.innerHTML=icon('check',18)+(r.done?'Erlebt am '+new Date(r.done).toLocaleDateString('de-DE'):'Als erlebt markieren')
  pick.setAttribute('aria-pressed',!!r.picked);done.setAttribute('aria-pressed',!!r.done)
  pick.onclick=()=>{toggle(id);buttons()}
- done.onclick=()=>{r.done=r.done?0:Date.now();if(r.done)r.picked=true;save();buttons()}
+ done.onclick=()=>{r.done=r.done?0:Date.now();if(r.done)r.picked=true;save();buttons();celebrate(r)}
  }
  buttons()
  if(a.series===4){
  const tracker=scene.querySelector('#tracker')
  function track(){
  tracker.innerHTML=people.map(p=>{const days=r[p+'Days']??=[]
- return `<div>${label(p)} · ${days.length} / 30<div class="days">${Array.from({length:30},(_,j)=>`<button data-who="${p}" aria-label="${label(p)}, Tag ${j+1}" aria-pressed="${days.includes(j+1)}">${j+1}</button>`).join('')}</div></div>`}).join('')
+ return `<div><div class="dayHead"><strong>${label(p)} · ${days.length} / 30</strong>${dayAction(p,days)}</div><div class="days">${Array.from({length:30},(_,j)=>`<button data-who="${p}" aria-label="${label(p)}, Tag ${j+1}" aria-pressed="${days.includes(j+1)}">${j+1}</button>`).join('')}</div></div>`}).join('')
  }
- track()
+ scene.liveTrack=track;track()
  tracker.onclick=e=>{
- const p=e.target.dataset.who;if(!p)return
- const days=r[p+'Days'],n=+e.target.textContent
+ if(e.target.dataset.today){markToday(r,e.target.dataset.today);save();track();buttons();return}const p=e.target.dataset.who;if(!p)return
+ const days=r[p+'Days'],n=+e.target.textContent;if(r[p+'Today']?.n===n)r[p+'Today']=null
  if(days.includes(n))days.splice(days.indexOf(n),1);else{days.push(n);r.picked=true}
  save();track();buttons();tracker.querySelectorAll('[data-who="'+p+'"]')[n-1].focus({preventScroll:true})
  }
  }
  scene.querySelectorAll('[data-field]').forEach(el=>{
- const key=el.dataset.field;el.value=r[key]||'';el.oninput=()=>{r[key]=el.value;save();scene.querySelector('#stored').textContent=stored?'Gespeichert · Eure persönlichen Notizen sind in der Projektion ausgeblendet.':'Speichern fehlgeschlagen. Bitte sichert eure Daten.'}
+ const key=el.dataset.field;el.value=r[key]||'';let original=el.value;el.onfocus=()=>{original=el.value};el.onblur=()=>{el.value=r[key]||''};el.oninput=()=>{if(original!==(r[key]||'')){el.value=(r[key]||'')+'\n· · ·\n'+el.value};r[key]=original=el.value;save();scene.querySelector('#stored').textContent=stored?'Gespeichert · Ihr beide könnt eure Notizen lesen. In der Projektion bleiben sie verborgen.':'Speichern fehlgeschlagen. Bitte sichert eure Daten.'}
  })
  scene.onclick=e=>{if(e.target===scene){const b=scene.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)scene.close()}}
  scene.onclose=()=>{cards();if(mode==='wheel')return stage.querySelector('.hub')?.focus({preventScroll:true});stage.querySelector('.openCard[onclick="detail('+id+')"]')?.focus({preventScroll:true})}
+ scene.refreshSync=()=>{buttons();if(a.series===4)scene.liveTrack?.();scene.querySelectorAll('[data-field]').forEach(el=>{if(document.activeElement!==el)el.value=r[el.dataset.field]||''});scene.reloadPhotos?.()}
  photos(r);scene.showModal();scene.scrollTop=0
 }
 let dbPromise
@@ -119,8 +122,8 @@ async function photoGet(id){
  req.onsuccess=()=>req.result?resolve(req.result):reject(Error());req.onerror=()=>reject(req.error)
  })
 }
-async function photoStore(url){
- const base=await db(),id=crypto.randomUUID()
+async function photoStore(url,id=crypto.randomUUID()){
+ const base=await db()
  return new Promise((resolve,reject)=>{
  const tx=base.transaction('photos','readwrite')
  tx.objectStore('photos').put(url,id)
@@ -142,7 +145,7 @@ async function photos(r){
  photoGet(k).then(u=>image.src=u).catch(()=>image.alt='Foto fehlt')
  }
  }
- pick.onchange=async()=>{
+ scene.reloadPhotos=reload;pick.onchange=async()=>{
  pick.disabled=true
  try{
  for(const f of pick.files){
@@ -174,6 +177,7 @@ async function photos(r){
 function project(){
  const seq=filtered.flatMap(a=>{let r=state(a.id);return (r.pics?.length?r.pics:[null]).map(k=>({a,r,k}))})
  if(!seq.length){alert('Wählt zuerst eine Reihe mit mindestens einer Idee.');return}
+ if(seq.some(x=>x.k||x.r.line)&&!confirm('Die Projektion zeigt eure Fotos und Bildunterschriften. Seid ihr beide damit einverstanden? Eure Notizen bleiben verborgen.'))return
  let i=mode==="wheel"?Math.max(0,seq.findIndex(s=>s.a===filtered[position])):0,timer,hide,paused=false,token=0,wake
  cinema.innerHTML=`<div class="frame"></div><div class="remote">
  <button aria-label="Zurück" id="prev">${icon('left')}</button>

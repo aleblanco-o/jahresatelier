@@ -1,7 +1,7 @@
 (() => {
   const members = ['P1','P2'];
   const colors = ['#127665','#7752aa'];
-  const choices = {yes:'Lust', maybe:'Vielleicht', no:'Nein'};
+  const choices = {yes:'Gern', maybe:'Vielleicht', no:'Nein'};
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const valid = n => Number.isInteger(n) && n >= 1 && n <= 10;
   const styles = `
@@ -111,8 +111,8 @@
     const minima = scores.map(s=>Math.min(...s));
     const max = Math.max(...minima);
     const picks = projects.filter((_,i)=>minima[i]===max);
-    const note = max<6 ? 'Probiert eine kleine Variante aus und besprecht, was euch noch fehlt.' : 'Welche kleine Probe könntet ihr am nächsten Wochenende zusammen machen?';
-    return `<strong>${picks.length===projects.length?'Alle drei Ideen liegen gleichauf':esc(formatList(picks))}</strong>Wir vergleichen jeweils die niedrigere eurer beiden Wertungen. Der beste dieser Werte liegt bei ${max} von 10. ${note}`;
+    const note = max<6 ? 'Probiert eine kleine Variante aus und besprecht, was euch noch fehlt.' : 'Was reizt euch daran? Was müsste anders sein, damit es für euch beide passt?';
+    return `<strong>${picks.length===projects.length?'Alle drei Ideen liegen gleichauf':esc(formatList(picks))}</strong>Wir vergleichen jeweils die niedrigere eurer beiden Wertungen. Hier liegt er bei ${max} von 10. ${note}`;
   }
   function rings(done){
     const paired = done[0].filter((v,i)=>v&&done[1][i]).length;
@@ -158,8 +158,8 @@
       const cell = value=>Object.hasOwn(choices,value)?`<span class="rchoice r${value}">${choices[value]}</span>`:'<span class="rsmall">Offen</span>';
       const yes = actions.filter(o=>o.shared).length;
       const different = actions.filter(o=>o.discuss).length;
-      return `<div class="rhead"><h2>Experimente</h2>${controls('filter',['Alle',`Beide Lust · ${yes}`,`Uneinig · ${different}`],filter)}</div>
-       ${shown.length?`<table class="rmatrix"><thead><tr><th scope="col">Was reizt euch?</th><th scope="col">${legend(0)}</th><th scope="col">${legend(1)}</th></tr></thead><tbody>${shown.map(o=>`<tr><th scope="row">${esc(o.text)}</th><td>${cell(o.pair[0])}</td><td>${cell(o.pair[1])}</td></tr>`).join('')}</tbody></table>`:`<p class="rempty">${filter===1?'Bisher gibt es kein Experiment, auf das ihr beide mit „Lust“ geantwortet habt.':'Bisher gibt es keine unterschiedlichen Antworten.'}</p>`}
+      return `<div class="rhead"><h2>Experimente</h2>${controls('filter',['Alle',`Beide Lust · ${yes}`,`Gesprächsstoff · ${different}`],filter)}</div>
+       ${shown.length?`<table class="rmatrix"><thead><tr><th scope="col">Was reizt euch?</th><th scope="col">${legend(0)}</th><th scope="col">${legend(1)}</th></tr></thead><tbody>${shown.map(o=>`<tr><th scope="row">${esc(o.text)}</th><td>${cell(o.pair[0])}</td><td>${cell(o.pair[1])}</td></tr>`).join('')}</tbody></table>`:`<p class="rempty">${filter===1?'Bisher gibt es kein Experiment, auf das ihr beide mit „Gern“ geantwortet habt.':'Bisher gibt es keine unterschiedlichen Antworten.'}</p>`}
        <div class="rhead"><p class="rsmall">${yes?'Wählt für euren ersten Versuch etwas, das euch beide reizt.':'Besprecht, welche kleine Änderung aus einem „Vielleicht“ ein „Ja“ machen könnte.'}</p>${edit(1,active,'Experimente bewerten')}</div>`;
     }
     const pair = fn=>people.map((p,i)=>`<div class="rpair">${legend(i)}<p>${esc(fn(p))||'Noch offen'}</p></div>`).join('');

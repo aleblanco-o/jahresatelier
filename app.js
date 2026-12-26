@@ -15,8 +15,9 @@ const initial=()=>({person:'P1',P1:blank(),P2:blank(),plan:Array(12).fill(null)}
 const key='jahresatelier.2027.public.v1', stage=document.getElementById('stage'),modal=document.getElementById('modal')
 let data=initial(),view='home',stored=true
 try{const old=JSON.parse(localStorage.getItem(key));if(old){normalize(old);prepare(old);data=old}}catch{stored=false}
-function status(){document.getElementById('status').innerHTML=icon('lock',15)+(stored?'Nur in diesem Browser gespeichert':'Speicher gesperrt · bitte Daten exportieren')}
-function save(){try{localStorage.setItem(key,JSON.stringify(data));stored=true}catch{stored=false}status()}
+function status(){document.getElementById('status').innerHTML=icon('lock',15)+(stored?esc(Pair.text):'Speicher gesperrt · bitte Daten exportieren')}
+function save(){persist();Pair.changed()}
+function persist(){try{localStorage.setItem(key,JSON.stringify(data));stored=true}catch{stored=false}status()}
 window.app={data,save,go,icon}
 
 function header(){navHeader()}
@@ -48,10 +49,10 @@ window.scrollTo(0,0);stage.focus({preventScroll:true})
 }
 function settings(){
 modal.innerHTML=`<div class="settings"><div class="settingsRow"><h2>Jahresatelier</h2><button aria-label="Schließen" class="closeX" onclick="modal.close()">${icon('close')}</button></div>
-<button class="plain" onclick="modal.close();go('questions')">Fragebögen öffnen →</button><button class="plain" onclick="modal.close();go('results')">Antworten vergleichen →</button><hr><div class="names">${people.map((p,j)=>`<label>Name ${j+1}<input maxlength="25" value="${label(p)}" onchange="rename(${j},this.value)"></label>`).join('')}</div><p>Eure Einträge bleiben in diesem Browser. Zum Wechseln zwischen der lokalen Datei und der Website ladet hier eine Sicherung herunter und auf der anderen Seite wieder ein.</p>
+<button class="plain" onclick="modal.close();go('questions')">Fragen beantworten</button><button class="plain" onclick="modal.close();go('results')">Antworten vergleichen</button><button class="plain" onclick="modal.close();tutorial()">Kurzanleitung starten</button><hr><div class="names">${people.map((p,j)=>`<label>Name ${j+1}<input maxlength="25" value="${label(p)}" onchange="rename(${j},this.value)"></label>`).join('')}</div>${Pair.panel()}
 <p>Eine Sicherung enthält eure Antworten, die Auswahl, eure Notizen und die hier gespeicherten Fotokopien. Bewahrt die Originalfotos separat auf.</p>
 <button class="cta" onclick="backup()">Sicherung herunterladen</button><button class="plain" onclick="document.getElementById('file').click()">Sicherung laden</button><input id="file" type="file" accept=".json" hidden onchange="restore(this.files[0])"><p id="feedback" role="alert"></p></div>`
-modal.showModal()
+if(!modal.open)modal.showModal()
 }
 function rename(i,name){data.labels??={};data.labels[people[i]]=name.trim();save();go(view)}
 async function backup(){
@@ -69,7 +70,7 @@ for(const p of people){
  if(!Array.isArray(a.ratings)||a.ratings.length!==3||!a.ratings.every(n=>n===null||Number.isInteger(n)&&n>=1&&n<=10)||!Array.isArray(a.experiments)||a.experiments.length>8||!a.experiments.every(x=>[null,'yes','maybe','no'].includes(x))||!Array.isArray(a.publicity)||!a.publicity.every(x=>questionInfo.publicity.includes(x))||(a.publicity.includes(questionInfo.publicity[0])&&a.publicity.length>1)||(a.budget!==''&&!questionInfo.budgets.includes(a.budget))||typeof a.dream!=='string')throw Error()
 }
 prepare(value)
-if(!confirm('Antworten, Auswahl, Fotos und Tagebuch durch die Sicherung ersetzen?'))return
+if(!confirm(Pair.enabled?'Diese Sicherung ersetzt eure Daten auf allen verbundenen Geräten. Fortfahren?':'Antworten, Fotos und Tagebuch durch die Sicherung ersetzen?'))return
 for(const row of Object.values(value.diary)){
  const refs=[]
  for(const id of row.pics||[]){
@@ -85,4 +86,4 @@ data=app.data=value;window.questionStep=Math.max(0,resume(data.person));save();m
 }catch{document.getElementById('feedback').textContent='Diese Datei ist keine gültige Sicherung.'}
 }
 modal.onclick=e=>{if(e.target===modal&&e.clientX!==0){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}}
-prepare(data);window.questionStep=Math.max(0,resume(data.person));status();go('home')
+prepare(data);window.questionStep=Math.max(0,resume(data.person));status();go('home');Pair.init()
