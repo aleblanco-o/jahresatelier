@@ -22,7 +22,18 @@ function prepare(d){
 function showShelf(which){position=0;shelf=which;term='';series=-1;go('home')}
 function state(id){return data.diary[id]||{}}
 function row(id){return data.diary[id]??={}}
-function art(n){return `<div class="art"><div class="painting sheet${Math.floor(n/12)} p${n}" style="background-position:${1.45+n%3*48.55}% ${1+Math.floor(n%12/3)*98/3}%"></div></div>`}
+// Optical centers on each 500-unit print sheet.
+const centers=[
+ [90,75],[249,80],[411,73],[90,196],[249,198],[409,200],[87,315],[250,317],[410,317],[90,437],[246,439],[411,437],
+ [91,86],[249,89],[408,90],[91,207],[249,204],[407,205],[89,318],[249,322],[408,320],[91,438],[249,435],[406,436],
+ [93,75],[248,72],[410,85],[87,199],[249,198],[408,198],[88,322],[247,317],[411,315],[88,436],[246,434],[410,436],
+ [88,77],[249,79],[405,87],[94,207],[250,207],[407,205],[93,323],[247,323],[408,319],[91,439],[248,438],[404,436]
+]
+function art(n){
+ const [x,y]=centers[n],h=n===36?132:[39,40,41,42,43,44].includes(n)?116:124
+ const w=h*4/3
+ return `<div class="art"><div class="painting sheet${Math.floor(n/12)} p${n}" style="background-size:${50000/w}% ${50000/h}%;background-position:${100*(x-w/2)/(500-w)}% ${100*(y-h/2)/(500-h)}%"></div></div>`
+}
 function gallery(){
  items=prepare(data)
  Object.assign(paths,{grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',pin:'M6 3H18Q19 3 19 5V21L12 16L5 21V5Q5 3 6 3Z',menu:'M5 12h.2M12 12h.2M19 12h.2',play:'M6 4L20 12L6 20Z',pause:'M8 5V19M16 5V19',camera:'M3 7H7L9 4H15L17 7H21V20H3ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15L21 21',left:'M20 12H4M10 6L4 12L10 18'})

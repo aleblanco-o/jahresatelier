@@ -326,4 +326,6 @@ footer{padding:20px 0 25px;border-top:1px solid var(--rule)}
 .sat:has(i){overflow:visible}
 .slide:has(.art) .shade{min-width:0}
 .slide:has(.art) h2{overflow-wrap:anywhere;max-width:100%}
+.painting{background-repeat:no-repeat}
+.painting:is(.p12,.p13,.p14,.p26,.p38){clip-path:inset(0 0 7%)}
 .sheet0{background-image:url(print0.webp)}.sheet1{background-image:url(print1.webp)}.sheet2{background-image:url(print2.webp)}.sheet3{background-image:url(print3.webp)}
